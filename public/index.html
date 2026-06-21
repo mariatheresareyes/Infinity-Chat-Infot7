@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinity Chat - Secure Real-Time Messaging</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Real-Time Push Notification Alert Banner -->
+    <div id="notification-banner">
+        <span class="bell-icon">🔔</span>
+        <span id="notification-text">System update notice appears here...</span>
+        <button onclick="closeNotification()">×</button>
+    </div>
+
+    <!-- 1. AUTHENTICATION VIEW -->
+    <div id="auth-view">
+        <div class="auth-header">
+            <h1>Infinity Chat</h1>
+            <p id="auth-subtitle">Enter credentials to join the secure lounge</p>
+        </div>
+        <div class="auth-tabs">
+            <button id="tab-login" class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+            <button id="tab-register" class="auth-tab" onclick="switchTab('register')">Register</button>
+        </div>
+        <div class="auth-error" id="auth-error-box"></div>
+        <form class="auth-form" id="auth-form-el" onsubmit="handleAuthSubmit(event)">
+            <div class="form-group">
+                <label for="auth-username">Username</label>
+                <div class="input-wrapper">
+                    <input type="text" id="auth-username" placeholder="Enter username..." required minlength="3" maxlength="15" autocomplete="username">
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="auth-password">Password</label>
+                <div class="input-wrapper">
+                    <input type="password" id="auth-password" placeholder="Enter password..." required minlength="6" autocomplete="current-password">
+                </div>
+            </div>
+            <!-- Avatar Selection Grid (Shown only on Register Tab) -->
+            <div class="avatar-selection" id="avatar-selection-wrapper" style="display: none;">
+                <label>Select Chibi Avatar</label>
+                <div class="avatar-grid" id="avatar-grid-register">
+                    <div class="avatar-option selected" onclick="selectAvatar(0)" data-emoji="🧸">
+                        <span style="font-size: 48px;">🧸</span>
+                    </div>
+                    <div class="avatar-option" onclick="selectAvatar(1)" data-emoji="🐼">
+                        <span style="font-size: 48px;">🐼</span>
+                    </div>
+                    <div class="avatar-option" onclick="selectAvatar(2)" data-emoji="🐨">
+                        <span style="font-size: 48px;">🐨</span>
+                    </div>
+                    <div class="avatar-option" onclick="selectAvatar(3)" data-emoji="🦊">
+                        <span style="font-size: 48px;">🦊</span>
+                    </div>
+                    <div class="avatar-option" onclick="selectAvatar(4)" data-emoji="🐱">
+                        <span style="font-size: 48px;">🐱</span>
+                    </div>
+                    <div class="avatar-option" onclick="selectAvatar(5)" data-emoji="🐶">
+                        <span style="font-size: 48px;">🐶</span>
+                    </div>
+                    <div class="avatar-option" onclick="selectAvatar(6)" data-emoji="🐰">
+                        <span style="font-size: 48px;">🐰</span>
+                    </div>
+                    <div class="avatar-option" onclick="selectAvatar(7)" data-emoji="🐻">
+                        <span style="font-size: 48px;">🐻</span>
+                    </div>
+                </div>
+            </div>
+            <button type="submit" class="auth-btn" id="auth-submit-btn">Sign In</button>
+        </form>
+    </div>
+
+    <!-- 2. CHAT VIEW -->
+    <div id="chat-view">
+        <div class="chat-app-container">
+            <!-- SIDEBAR -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <div class="brand">
+                        <span class="brand-icon">💬</span>
+                        <span class="brand-name">Infinity Chat</span>
+                    </div>
+                    <div class="status-dot-wrapper">
+                        <span id="ws-status-dot" class="pulse-dot"></span>
+                    </div>
+                </div>
+                <div class="sidebar-content">
+                    <!-- Current User Profile Card -->
+                    <div>
+                        <div class="section-title">My Profile</div>
+                        <div class="user-profile-widget" id="profile-widget" onclick="toggleProfileSidebar()">
+                            <img id="my-profile-avatar" src="" alt="My Avatar" class="user-profile-avatar">
+                            <div class="user-profile-info">
+                                <div id="my-profile-name" class="user-profile-name">Username</div>
+                                <div class="user-profile-role">Active Member</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rooms & Groups Section -->
+                    <div>
+                        <div class="section-header-row">
+                            <div class="section-title">Rooms & Groups</div>
+                            <button class="add-group-btn" onclick="openCreateGroupModal()" title="Create New Group">+</button>
+                        </div>
+                        <div class="rooms-list-container" id="rooms-list-box">
+                            <!-- Lounge room and group chats will be rendered here -->
+                        </div>
+                    </div>
+
+                    <!-- Direct Messages Section -->
+                    <div>
+                        <div class="section-title">Direct Messages (<span id="online-count">0</span> online)</div>
+                        <div class="online-users-list" id="dms-list-box">
+                            <!-- Populated dynamically with all users showing online status -->
+                        </div>
+                    </div>
+
+                    <!-- Logout Button at Bottom -->
+                    <div style="margin-top: auto; padding-top: 16px; border-top: 1px solid var(--glass-border);">
+                        <button onclick="handleLogout()" class="logout-btn-bottom" style="width:100%; padding: 10px; background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); border-radius: 12px; color: #16a34a; font-weight: 600; cursor: pointer; font-family: var(--font-heading); transition: var(--transition-smooth);">Log Out</button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- CENTRAL MESSAGING PANEL -->
+            <main class="chat-panel" id="chat-panel">
+                <div class="chat-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <div class="chat-header-info">
+                        <div class="chat-header-title" id="active-chat-title">Lounge Chat</div>
+                        <div class="chat-header-subtitle" id="active-chat-subtitle">Secure, real-time message stream</div>
+                    </div>
+                    <div class="chat-header-actions" id="chat-header-actions" style="display:none; gap: 10px; align-items: center;">
+                        <button id="manage-group-btn" class="auth-btn" style="padding: 6px 12px; font-size: 12px; border-radius: 4px;" onclick="openManageGroupModal()">Manage Members</button>
+                        <!-- Three-dot menu for group -->
+                        <div class="group-actions-menu" style="position:relative; display:inline-block;">
+                            <button id="group-actions-toggle" class="auth-btn" style="padding: 6px 12px; font-size: 12px; border-radius: 4px; background: rgba(34,197,94,0.2); color: #16a34a; border: 1px solid #16a34a;" onclick="toggleGroupActions()">⋮</button>
+                            <div id="group-actions-dropdown" style="display:none; position:absolute; right:0; top:100%; background: white; border:1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); padding: 8px 0; min-width: 160px; z-index:100; margin-top:4px;">
+                                <button onclick="openAddMembersModal()" style="display:block; width:100%; padding: 8px 16px; background:none; border:none; text-align:left; font-size:13px; color:#374151; cursor:pointer; font-family:var(--font-body);">➕ Add Members</button>
+                                <button onclick="openChangeGroupPhotoModal()" style="display:block; width:100%; padding: 8px 16px; background:none; border:none; text-align:left; font-size:13px; color:#374151; cursor:pointer; font-family:var(--font-body);">🖼️ Change Group Photo</button>
+                                <button onclick="openChangeThemeModal()" style="display:block; width:100%; padding: 8px 16px; background:none; border:none; text-align:left; font-size:13px; color:#374151; cursor:pointer; font-family:var(--font-body);">🎨 Change Theme</button>
+                                <button id="leave-group-action" onclick="leaveGroup()" style="display:block; width:100%; padding: 8px 16px; background:none; border:none; text-align:left; font-size:13px; color:#ff6b81; cursor:pointer; font-family:var(--font-body);">🚪 Leave Group</button>
+                                <button id="delete-group-action" onclick="deleteGroup()" style="display:none; width:100%; padding: 8px 16px; background:none; border:none; text-align:left; font-size:13px; color:#dc2626; cursor:pointer; font-family:var(--font-body);">Delete Group</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat history message logs -->
+                <div class="chat-messages-container" id="chat-box"></div>
+
+                <!-- Composer -->
+                <div class="chat-composer">
+                    <form class="composer-form" onsubmit="handleSendMessage(event)">
+                        <div style="display:flex; gap:8px; flex-grow:1;">
+                            <button type="button" class="composer-attach-btn" onclick="toggleAttachMenu()" style="padding: 10px 14px; border: none; background: rgba(34,197,94,0.15); border-radius: 16px; color: #16a34a; font-size: 20px; cursor: pointer;">+</button>
+                            <div class="composer-input-wrapper" style="flex-grow:1;">
+                                <input type="text" id="composer-message-input" placeholder="Type a secure, encrypted message..." disabled required autocomplete="off">
+                            </div>
+                        </div>
+                        <button type="submit" id="composer-send-btn" class="composer-send-btn" disabled>
+                            <span>Send</span>
+                        </button>
+                    </form>
+                    <!-- Attach Menu -->
+                    <div id="attach-menu" style="display:none; position:absolute; bottom:80px; left:24px; background:white; border:1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); padding: 8px 0; min-width: 140px; z-index:100;">
+                        <button onclick="handleSendPhoto()" style="display:block; width:100%; padding: 8px 16px; background:none; border:none; text-align:left; font-size:13px; color:#374151; cursor:pointer; font-family:var(--font-body);">📷 Send Photo</button>
+                        <button onclick="handleSendFile()" style="display:block; width:100%; padding: 8px 16px; background:none; border:none; text-align:left; font-size:13px; color:#374151; cursor:pointer; font-family:var(--font-body);">📎 Send File</button>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 3. PROFILE SIDEBAR -->
+    <div id="profile-sidebar-overlay" class="modal-overlay" onclick="closeProfileSidebar()">
+        <div class="profile-sidebar" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h2>Profile Settings</h2>
+                <button class="modal-close" onclick="closeProfileSidebar()">×</button>
+            </div>
+            <div class="modal-body">
+                <div style="text-align:center; margin-bottom:20px;">
+                    <span id="profile-preview-avatar" style="font-size:80px; display:block;">🧸</span>
+                    <div id="profile-preview-name" style="font-weight:700; margin-top:8px;">Username</div>
+                </div>
+                <div class="form-group">
+                    <label>Choose Your Chibi Avatar</label>
+                    <div class="avatar-grid" id="profile-avatar-grid">
+                        <div class="avatar-option selected" onclick="selectProfileAvatar('🧸')" data-emoji="🧸">
+                            <span style="font-size:48px;">🧸</span>
+                        </div>
+                        <div class="avatar-option" onclick="selectProfileAvatar('🐼')" data-emoji="🐼">
+                            <span style="font-size:48px;">🐼</span>
+                        </div>
+                        <div class="avatar-option" onclick="selectProfileAvatar('🐨')" data-emoji="🐨">
+                            <span style="font-size:48px;">🐨</span>
+                        </div>
+                        <div class="avatar-option" onclick="selectProfileAvatar('🦊')" data-emoji="🦊">
+                            <span style="font-size:48px;">🦊</span>
+                        </div>
+                        <div class="avatar-option" onclick="selectProfileAvatar('🐱')" data-emoji="🐱">
+                            <span style="font-size:48px;">🐱</span>
+                        </div>
+                        <div class="avatar-option" onclick="selectProfileAvatar('🐶')" data-emoji="🐶">
+                            <span style="font-size:48px;">🐶</span>
+                        </div>
+                        <div class="avatar-option" onclick="selectProfileAvatar('🐰')" data-emoji="🐰">
+                            <span style="font-size:48px;">🐰</span>
+                        </div>
+                        <div class="avatar-option" onclick="selectProfileAvatar('🐻')" data-emoji="🐻">
+                            <span style="font-size:48px;">🐻</span>
+                        </div>
+                    </div>
+                    <button class="auth-btn" onclick="saveProfileAvatar()" style="margin-top:15px; width:100%;">Save Avatar</button>
+                </div>
+                <div class="form-group" style="margin-top:20px; border-top:1px solid #e5e7eb; padding-top:20px;">
+                    <label>Connected Users</label>
+                    <div id="connected-users-list" style="max-height:150px; overflow-y:auto; background:#f9fafb; border-radius:12px; padding:12px;">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. GROUP CREATOR MODAL -->
+    <div id="group-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create Group Chat</h2>
+                <button class="modal-close" onclick="closeCreateGroupModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="create-group-form" onsubmit="handleCreateGroup(event)">
+                    <div class="form-group">
+                        <label for="group-name-input">Group Name</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="group-name-input" placeholder="Enter group name..." required minlength="3" maxlength="20">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Select Members</label>
+                        <div id="group-members-select-box" class="members-select-list">
+                            <!-- Populated dynamically with checkboxes -->
+                        </div>
+                    </div>
+                    <button type="submit" class="auth-btn" style="margin-top: 15px; width: 100%;">Create Group</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. MANAGE GROUP MODAL -->
+    <div id="manage-group-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Manage Members</h2>
+                <button class="modal-close" onclick="closeManageGroupModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="manage-group-form" onsubmit="handleUpdateGroupMembers(event)">
+                    <div class="form-group">
+                        <label>Update Members</label>
+                        <div id="manage-members-select-box" class="members-select-list">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. ADD MEMBERS MODAL -->
+    <div id="add-members-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add Members</h2>
+                <button class="modal-close" onclick="closeAddMembersModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-members-form" onsubmit="handleAddMembers(event)">
+                    <div class="form-group">
+                        <label>Select Members to Add</label>
+                        <div id="add-members-select-box" class="members-select-list">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                    <button type="submit" class="auth-btn" style="margin-top: 15px; width: 100%;">Add Members</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. CHANGE GROUP PHOTO MODAL -->
+    <div id="change-photo-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Change Group Photo</h2>
+                <button class="modal-close" onclick="closeChangePhotoModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="change-photo-form" onsubmit="handleChangeGroupPhoto(event)">
+                    <div class="form-group">
+                        <label>Select Chibi Emoji for Group</label>
+                        <div class="avatar-grid" id="group-photo-grid">
+                            <div class="avatar-option selected" onclick="selectGroupPhoto('🧸')" data-emoji="🧸">
+                                <span style="font-size:48px;">🧸</span>
+                            </div>
+                            <div class="avatar-option" onclick="selectGroupPhoto('🐼')" data-emoji="🐼">
+                                <span style="font-size:48px;">🐼</span>
+                            </div>
+                            <div class="avatar-option" onclick="selectGroupPhoto('🐨')" data-emoji="🐨">
+                                <span style="font-size:48px;">🐨</span>
+                            </div>
+                            <div class="avatar-option" onclick="selectGroupPhoto('🦊')" data-emoji="🦊">
+                                <span style="font-size:48px;">🦊</span>
+                            </div>
+                            <div class="avatar-option" onclick="selectGroupPhoto('🐱')" data-emoji="🐱">
+                                <span style="font-size:48px;">🐱</span>
+                            </div>
+                            <div class="avatar-option" onclick="selectGroupPhoto('🐶')" data-emoji="🐶">
+                                <span style="font-size:48px;">🐶</span>
+                            </div>
+                            <div class="avatar-option" onclick="selectGroupPhoto('🐰')" data-emoji="🐰">
+                                <span style="font-size:48px;">🐰</span>
+                            </div>
+                            <div class="avatar-option" onclick="selectGroupPhoto('🐻')" data-emoji="🐻">
+                                <span style="font-size:48px;">🐻</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="group-photo-file-input">Or choose a photo from this device</label>
+                        <input type="file" id="group-photo-file-input" accept="image/*" onchange="handleGroupPhotoFileSelect(event)">
+                        <div id="group-photo-file-preview" class="group-photo-file-preview"></div>
+                    </div>
+                    <button type="submit" class="auth-btn" style="margin-top: 15px; width: 100%;">Change Photo</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. CHANGE THEME MODAL -->
+    <div id="change-theme-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Change Group Theme</h2>
+                <button class="modal-close" onclick="closeChangeThemeModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="change-theme-form" onsubmit="handleChangeTheme(event)">
+                    <div class="form-group">
+                        <label>Select Theme</label>
+                        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
+                            <button type="button" class="theme-option selected" onclick="selectTheme('pink')" data-theme="pink" style="padding:12px 20px; border:2px solid #22c55e; border-radius:12px; background:white; cursor:pointer; font-weight:600;">🌸 Pink</button>
+                            <button type="button" class="theme-option" onclick="selectTheme('green')" data-theme="green" style="padding:12px 20px; border:2px solid transparent; border-radius:12px; background:white; cursor:pointer; font-weight:600;">🌿 Green</button>
+                            <button type="button" class="theme-option" onclick="selectTheme('dark')" data-theme="dark" style="padding:12px 20px; border:2px solid transparent; border-radius:12px; background:white; cursor:pointer; font-weight:600;">🌙 Dark</button>
+                            <button type="button" class="theme-option" onclick="selectTheme('blue')" data-theme="blue" style="padding:12px 20px; border:2px solid transparent; border-radius:12px; background:white; cursor:pointer; font-weight:600;">💙 Blue</button>
+                            <button type="button" class="theme-option" onclick="selectTheme('purple')" data-theme="purple" style="padding:12px 20px; border:2px solid transparent; border-radius:12px; background:white; cursor:pointer; font-weight:600;">💜 Purple</button>
+                            <button type="button" class="theme-option" onclick="selectTheme('orange')" data-theme="orange" style="padding:12px 20px; border:2px solid transparent; border-radius:12px; background:white; cursor:pointer; font-weight:600;">🧡 Orange</button>
+                        </div>
+                    </div>
+                    <button type="submit" class="auth-btn" style="margin-top: 15px; width: 100%;">Apply Theme</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let socket;
+        let currentMode = 'login';
+        let selectedAvatarEmoji = '🧸';
+        let selectedGroupPhotoEmoji = '🧸';
+        let selectedTheme = 'pink';
+        let currentUser = null;
+        let activeRoomId = 'lounge';
+        let allUsers = [];
+        let allGroups = [];
+        let onlineUsernames = new Set();
+        let unreadCounts = {};
+        let groupThemes = {};
+        let groupPhotos = {};
+
+        const authView = document.getElementById('auth-view');
+        const chatView = document.getElementById('chat-view');
+        const authErrorBox = document.getElementById('auth-error-box');
+        const authForm = document.getElementById('auth-form-el');
+        const avatarWrapper = document.getElementById('avatar-selection-wrapper');
+        const authSubmitBtn = document.getElementById('auth-submit-btn');
+        const authSubtitle = document.getElementById('auth-subtitle');
+        const chatBox = document.getElementById('chat-box');
+        const messageInput = document.getElementById('composer-message-input');
+        const sendBtn = document.getElementById('composer-send-btn');
+        const myAvatarImg = document.getElementById('my-profile-avatar');
+        const myProfileName = document.getElementById('my-profile-name');
+        const onlineCount = document.getElementById('online-count');
+        const wsStatusDot = document.getElementById('ws-status-dot');
+        const banner = document.getElementById('notification-banner');
+        const bannerText = document.getElementById('notification-text');
+        const dmsListBox = document.getElementById('dms-list-box');
+        const roomsListBox = document.getElementById('rooms-list-box');
+        const activeChatTitle = document.getElementById('active-chat-title');
+        const activeChatSubtitle = document.getElementById('active-chat-subtitle');
+        const groupModal = document.getElementById('group-modal');
+        const groupMembersSelectBox = document.getElementById('group-members-select-box');
+        const groupNameInput = document.getElementById('group-name-input');
+        const createGroupForm = document.getElementById('create-group-form');
+        const profileSidebarOverlay = document.getElementById('profile-sidebar-overlay');
+        const profilePreviewAvatar = document.getElementById('profile-preview-avatar');
+        const profilePreviewName = document.getElementById('profile-preview-name');
+        const connectedUsersList = document.getElementById('connected-users-list');
+        const manageGroupModal = document.getElementById('manage-group-modal');
+        const manageMembersSelectBox = document.getElementById('manage-members-select-box');
+        const addMembersModal = document.getElementById('add-members-modal');
+        const addMembersSelectBox = document.getElementById('add-members-select-box');
+        const changePhotoModal = document.getElementById('change-photo-modal');
+        const groupPhotoGrid = document.getElementById('group-photo-grid');
+        const groupPhotoFileInput = document.getElementById('group-photo-file-input');
+        const groupPhotoFilePreview = document.getElementById('group-photo-file-preview');
+        const changeThemeModal = document.getElementById('change-theme-modal');
+        const attachMenu = document.getElementById('attach-menu');
+        const chatPanel = document.getElementById('chat-panel');
+
+        let selectedProfileAvatarEmoji = '🧸';
+
+        function isImageAvatar(avatar) {
+            return typeof avatar === 'string' && avatar.startsWith('data:image/');
+        }
+
+        function renderGroupAvatar(avatar, size = 32, fallback = '👥') {
+            if (isImageAvatar(avatar)) {
+                return `<img class="group-avatar-image" src="${avatar}" alt="Group photo" style="width:${size}px; height:${size}px;">`;
+            }
+            return `<span style="font-size:${size}px;">${avatar || fallback}</span>`;
+        }
+
+        function removeGroupFromUi(groupId) {
+            allGroups = allGroups.filter(g => g._id !== groupId);
+            delete groupThemes[groupId];
+            delete groupPhotos[groupId];
+            delete unreadCounts[`group_${groupId}`];
+            renderRoomsAndGroups();
+            renderDirectMessages();
+            closeManageGroupModal();
+            if (activeRoomId === `group_${groupId}`) {
+                activeRoomId = '';
+                switchRoom('lounge');
+            }
+        }
+
+        async function initApp() {
+            // Clear all previous data - fresh start
+            localStorage.removeItem('chat_token');
+            
+            const token = localStorage.getItem('chat_token');
+            if (token) {
+                try {
+                    const res = await fetch('/api/auth/me', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.success) {
+                        currentUser = data.user;
+                        loadChatScreen();
+                        connectWebSocket(token);
+                        await fetchUsersAndGroups();
+                        return;
+                    }
+                } catch (e) {
+                    console.warn("Auto-login token validation failed.", e);
+                }
+                localStorage.removeItem('chat_token');
+            }
+            authView.style.display = 'flex';
+            chatView.style.display = 'none';
+        }
+
+        async function fetchUsersAndGroups() {
+            const token = localStorage.getItem('chat_token');
+            if (!token) return;
+            try {
+                const usersRes = await fetch('/api/users', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const usersData = await usersRes.json();
+                if (usersRes.ok && usersData.success) {
+                    allUsers = usersData.users;
+                }
+                const groupsRes = await fetch('/api/groups', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const groupsData = await groupsRes.json();
+                if (groupsRes.ok && groupsData.success) {
+                    allGroups = groupsData.groups;
+                    // Load themes and photos for groups
+                    allGroups.forEach(g => {
+                        if (g.theme) groupThemes[g._id] = g.theme;
+                        if (g.avatar) groupPhotos[g._id] = g.avatar;
+                    });
+                }
+                renderRoomsAndGroups();
+                renderDirectMessages();
+                renderConnectedUsers();
+                updateOnlineCount();
+            } catch (err) {
+                console.error("Failed to fetch users or groups", err);
+            }
+        }
+
+        function updateOnlineCount() {
+            const online = onlineUsernames.size;
+            onlineCount.textContent = online;
+        }
+
+        function switchTab(mode) {
+            currentMode = mode;
+            authErrorBox.style.display = 'none';
+            document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+            document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+            if (mode === 'login') {
+                avatarWrapper.style.display = 'none';
+                authSubtitle.textContent = 'Enter credentials to join the secure lounge';
+                authSubmitBtn.textContent = 'Sign In';
+            } else {
+                avatarWrapper.style.display = 'flex';
+                authSubtitle.textContent = 'Create a new account with custom chibi avatar';
+                authSubmitBtn.textContent = 'Create Account';
+            }
+        }
+
+        function selectAvatar(index) {
+            const options = document.querySelectorAll('#avatar-grid-register .avatar-option');
+            options.forEach((opt, idx) => {
+                opt.classList.toggle('selected', idx === index);
+                if (idx === index) {
+                    selectedAvatarEmoji = opt.getAttribute('data-emoji');
+                }
+            });
+        }
+
+        function selectProfileAvatar(emoji) {
+            selectedProfileAvatarEmoji = emoji;
+            document.querySelectorAll('#profile-avatar-grid .avatar-option').forEach(el => {
+                el.classList.toggle('selected', el.getAttribute('data-emoji') === emoji);
+            });
+            profilePreviewAvatar.textContent = emoji;
+        }
+
+        async function saveProfileAvatar() {
+            const token = localStorage.getItem('chat_token');
+            if (!token || !currentUser) return;
+            try {
+                const res = await fetch('/api/users/avatar', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ avatar: selectedProfileAvatarEmoji })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    currentUser.avatar = selectedProfileAvatarEmoji;
+                    // Update token in localStorage
+                    if (data.token) {
+                        localStorage.setItem('chat_token', data.token);
+                    }
+                    // Update UI
+                    myAvatarImg.src = `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">${selectedProfileAvatarEmoji}</text></svg>`;
+                    // Broadcast avatar update to all connected users
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        socket.send(JSON.stringify({
+                            type: 'avatar_update',
+                            username: currentUser.username,
+                            avatar: selectedProfileAvatarEmoji
+                        }));
+                    }
+                    closeProfileSidebar();
+                    triggerAlert('Avatar updated successfully!', new Date());
+                    // Refresh all users to show updated avatars
+                    await fetchUsersAndGroups();
+                } else {
+                    alert(data.error || 'Failed to update avatar.');
+                }
+            } catch (err) {
+                console.error('[SAVE AVATAR ERROR]', err);
+                alert('An error occurred while saving avatar.');
+            }
+        }
+
+        function toggleProfileSidebar() {
+            if (!currentUser) return;
+            selectedProfileAvatarEmoji = currentUser.avatar || '🧸';
+            profilePreviewAvatar.textContent = selectedProfileAvatarEmoji;
+            profilePreviewName.textContent = `@${currentUser.username}`;
+            document.querySelectorAll('#profile-avatar-grid .avatar-option').forEach(el => {
+                el.classList.toggle('selected', el.getAttribute('data-emoji') === selectedProfileAvatarEmoji);
+            });
+            renderConnectedUsers();
+            profileSidebarOverlay.classList.add('visible');
+        }
+
+        function closeProfileSidebar() {
+            profileSidebarOverlay.classList.remove('visible');
+        }
+
+        function renderConnectedUsers() {
+            connectedUsersList.innerHTML = '';
+            const otherUsers = allUsers.filter(u => u.username !== currentUser?.username);
+            if (otherUsers.length === 0) {
+                connectedUsersList.innerHTML = '<div style="color: var(--text-muted); font-size:13px;">No other users connected.</div>';
+                return;
+            }
+            otherUsers.forEach(user => {
+                const isOnline = onlineUsernames.has(user.username);
+                const div = document.createElement('div');
+                div.style.cssText = 'display:flex; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid #f0f0f0;';
+                div.innerHTML = `
+                    <span style="font-size:28px;">${user.avatar || '👤'}</span>
+                    <span style="font-weight:500;">${user.username}</span>
+                    <span style="margin-left:auto; font-size:12px; color:${isOnline ? '#22c55e' : '#9ca3af'};">${isOnline ? '🟢 Online' : '⚪ Offline'}</span>
+                `;
+                connectedUsersList.appendChild(div);
+            });
+        }
+
+        function selectGroupPhoto(emoji) {
+            selectedGroupPhotoEmoji = emoji;
+            if (groupPhotoFileInput) groupPhotoFileInput.value = '';
+            if (groupPhotoFilePreview) groupPhotoFilePreview.innerHTML = '';
+            document.querySelectorAll('#group-photo-grid .avatar-option').forEach(el => {
+                el.classList.toggle('selected', el.getAttribute('data-emoji') === emoji);
+            });
+        }
+
+        function handleGroupPhotoFileSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                alert('Please choose an image file.');
+                event.target.value = '';
+                return;
+            }
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Please choose an image smaller than 2 MB.');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                selectedGroupPhotoEmoji = ev.target.result;
+                document.querySelectorAll('#group-photo-grid .avatar-option').forEach(el => {
+                    el.classList.remove('selected');
+                });
+                groupPhotoFilePreview.innerHTML = `<img src="${selectedGroupPhotoEmoji}" alt="Selected group photo">`;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function selectTheme(theme) {
+            selectedTheme = theme;
+            document.querySelectorAll('.theme-option').forEach(el => {
+                el.style.borderColor = el.getAttribute('data-theme') === theme ? '#22c55e' : 'transparent';
+            });
+        }
+
+        async function handleChangeGroupPhoto(event) {
+            event.preventDefault();
+            if (!activeRoomId.startsWith('group_')) return;
+            const groupId = activeRoomId.replace('group_', '');
+            const token = localStorage.getItem('chat_token');
+            try {
+                const res = await fetch(`/api/groups/${groupId}/photo`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ avatar: selectedGroupPhotoEmoji })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    closeChangePhotoModal();
+                    // Update local data
+                    const groupIndex = allGroups.findIndex(g => g._id === groupId);
+                    if (groupIndex !== -1) {
+                        allGroups[groupIndex].avatar = selectedGroupPhotoEmoji;
+                    }
+                    groupPhotos[groupId] = selectedGroupPhotoEmoji;
+                    // Send system message to group
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        socket.send(JSON.stringify({
+                            type: 'system_message',
+                            roomId: activeRoomId,
+                            message: isImageAvatar(selectedGroupPhotoEmoji)
+                                ? `@${currentUser.username} changed the group photo.`
+                                : `@${currentUser.username} changed the group photo to ${selectedGroupPhotoEmoji}`,
+                            timestamp: new Date()
+                        }));
+                    }
+                    // Broadcast group update
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        socket.send(JSON.stringify({
+                            type: 'group_updated',
+                            group: data.group
+                        }));
+                    }
+                    // Refresh everything
+                    renderRoomsAndGroups();
+                    renderDirectMessages();
+                    // Update chat header
+                    const groupObj = allGroups.find(g => g._id === groupId);
+                    if (groupObj && activeRoomId === `group_${groupId}`) {
+                        const avatarHtml = renderGroupAvatar(groupObj.avatar, 24);
+                        activeChatTitle.innerHTML = `${avatarHtml}${groupObj.name}`;
+                    }
+                    triggerAlert('Group photo updated!', new Date());
+                } else {
+                    alert(data.error || 'Failed to update group photo.');
+                }
+            } catch (err) {
+                console.error('[CHANGE PHOTO ERROR]', err);
+                alert('An error occurred while changing group photo.');
+            }
+        }
+
+        function openChangeGroupPhotoModal() {
+            if (!activeRoomId.startsWith('group_')) return;
+            const groupId = activeRoomId.replace('group_', '');
+            const groupObj = allGroups.find(g => g._id === groupId);
+            const currentPhoto = groupObj?.avatar || '🧸';
+            changePhotoModal.classList.add('visible');
+            selectedGroupPhotoEmoji = currentPhoto;
+            if (groupPhotoFileInput) groupPhotoFileInput.value = '';
+            if (groupPhotoFilePreview) {
+                groupPhotoFilePreview.innerHTML = isImageAvatar(currentPhoto)
+                    ? `<img src="${currentPhoto}" alt="Current group photo">`
+                    : '';
+            }
+            document.querySelectorAll('#group-photo-grid .avatar-option').forEach(el => {
+                el.classList.toggle('selected', el.getAttribute('data-emoji') === currentPhoto);
+            });
+        }
+
+        function closeChangePhotoModal() {
+            changePhotoModal.classList.remove('visible');
+            if (groupPhotoFileInput) groupPhotoFileInput.value = '';
+        }
+
+        function openChangeThemeModal() {
+            if (!activeRoomId.startsWith('group_')) return;
+            changeThemeModal.classList.add('visible');
+            const groupId = activeRoomId.replace('group_', '');
+            const currentTheme = groupThemes[groupId] || 'pink';
+            selectedTheme = currentTheme;
+            document.querySelectorAll('.theme-option').forEach(el => {
+                el.style.borderColor = el.getAttribute('data-theme') === currentTheme ? '#22c55e' : 'transparent';
+            });
+        }
+
+        function closeChangeThemeModal() {
+            changeThemeModal.classList.remove('visible');
+        }
+
+        async function handleChangeTheme(event) {
+            event.preventDefault();
+            if (!activeRoomId.startsWith('group_')) return;
+            const groupId = activeRoomId.replace('group_', '');
+            const token = localStorage.getItem('chat_token');
+            try {
+                const res = await fetch(`/api/groups/${groupId}/theme`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ theme: selectedTheme })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    closeChangeThemeModal();
+                    groupThemes[groupId] = selectedTheme;
+                    applyTheme(selectedTheme);
+                    // Send system message to group
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        socket.send(JSON.stringify({
+                            type: 'system_message',
+                            roomId: activeRoomId,
+                            message: `@${currentUser.username} changed the theme to ${selectedTheme.charAt(0).toUpperCase() + selectedTheme.slice(1)}`,
+                            timestamp: new Date()
+                        }));
+                    }
+                    // Broadcast group update
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        socket.send(JSON.stringify({
+                            type: 'group_updated',
+                            group: data.group
+                        }));
+                    }
+                    triggerAlert('Theme updated!', new Date());
+                } else {
+                    alert(data.error || 'Failed to update theme.');
+                }
+            } catch (err) {
+                console.error('[CHANGE THEME ERROR]', err);
+                alert('An error occurred while changing theme.');
+            }
+        }
+
+        function applyTheme(theme) {
+            const panel = document.getElementById('chat-panel');
+            const messagesContainer = document.getElementById('chat-box');
+            const header = document.querySelector('.chat-header');
+            const composer = document.querySelector('.chat-composer');
+            const title = document.querySelector('.chat-header-title');
+            const subtitle = document.querySelector('.chat-header-subtitle');
+            
+            // Reset all styles
+            panel.style.background = '';
+            messagesContainer.style.background = '';
+            header.style.background = '';
+            composer.style.background = '';
+            title.style.color = '';
+            subtitle.style.color = '';
+            
+            // Apply theme
+            const themes = {
+                pink: {
+                    panel: 'linear-gradient(135deg, #fce4ec, #f8bbd0)',
+                    messages: 'rgba(255,255,255,0.6)',
+                    header: 'rgba(255,255,255,0.8)',
+                    composer: 'rgba(255,255,255,0.8)'
+                },
+                green: {
+                    panel: 'linear-gradient(135deg, #e8f5e9, #c8e6c9)',
+                    messages: 'rgba(255,255,255,0.6)',
+                    header: 'rgba(255,255,255,0.8)',
+                    composer: 'rgba(255,255,255,0.8)'
+                },
+                dark: {
+                    panel: 'linear-gradient(135deg, #1a1a2e, #16213e)',
+                    messages: 'rgba(0,0,0,0.4)',
+                    header: 'rgba(0,0,0,0.5)',
+                    composer: 'rgba(0,0,0,0.5)',
+                    title: '#e0e0e0',
+                    subtitle: '#b0b0b0'
+                },
+                blue: {
+                    panel: 'linear-gradient(135deg, #e3f2fd, #bbdefb)',
+                    messages: 'rgba(255,255,255,0.6)',
+                    header: 'rgba(255,255,255,0.8)',
+                    composer: 'rgba(255,255,255,0.8)'
+                },
+                purple: {
+                    panel: 'linear-gradient(135deg, #f3e5f5, #e1bee7)',
+                    messages: 'rgba(255,255,255,0.6)',
+                    header: 'rgba(255,255,255,0.8)',
+                    composer: 'rgba(255,255,255,0.8)'
+                },
+                orange: {
+                    panel: 'linear-gradient(135deg, #fff3e0, #ffe0b2)',
+                    messages: 'rgba(255,255,255,0.6)',
+                    header: 'rgba(255,255,255,0.8)',
+                    composer: 'rgba(255,255,255,0.8)'
+                }
+            };
+            
+            const themeConfig = themes[theme] || themes.pink;
+            panel.style.background = themeConfig.panel;
+            messagesContainer.style.background = themeConfig.messages;
+            header.style.background = themeConfig.header;
+            composer.style.background = themeConfig.composer;
+            if (themeConfig.title) {
+                title.style.color = themeConfig.title;
+                subtitle.style.color = themeConfig.subtitle;
+            }
+        }
+
+        function toggleGroupActions() {
+            const dropdown = document.getElementById('group-actions-dropdown');
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function openAddMembersModal() {
+            if (!activeRoomId.startsWith('group_')) return;
+            const groupId = activeRoomId.replace('group_', '');
+            const groupObj = allGroups.find(g => g._id === groupId);
+            if (!groupObj) return;
+            addMembersSelectBox.innerHTML = '';
+            const otherUsers = allUsers.filter(u => u.username !== currentUser.username && !groupObj.members.includes(u.username));
+            if (otherUsers.length === 0) {
+                addMembersSelectBox.innerHTML = '<div style="color: var(--text-muted); padding: 10px; font-size: 13px;">No users available to add.</div>';
+            } else {
+                otherUsers.forEach(user => {
+                    const item = document.createElement('div');
+                    item.className = 'member-select-item';
+                    item.innerHTML = `
+                        <label class="member-select-label">
+                            <input type="checkbox" name="add_members" value="${user.username}">
+                            <span style="font-size:28px;">${user.avatar || '👤'}</span>
+                            <span class="member-select-name">${user.username}</span>
+                        </label>
+                    `;
+                    addMembersSelectBox.appendChild(item);
+                });
+            }
+            addMembersModal.classList.add('visible');
+        }
+
+        function closeAddMembersModal() {
+            addMembersModal.classList.remove('visible');
+        }
+
+        async function handleAddMembers(event) {
+            event.preventDefault();
+            if (!activeRoomId.startsWith('group_')) return;
+            const groupId = activeRoomId.replace('group_', '');
+            const checked = addMembersSelectBox.querySelectorAll('input[name="add_members"]:checked');
+            const selectedMembers = Array.from(checked).map(c => c.value);
+            if (selectedMembers.length === 0) {
+                alert('Please select at least one member to add.');
+                return;
+            }
+            const groupObj = allGroups.find(g => g._id === groupId);
+            if (!groupObj) return;
+            
+            // Send system message to group for each added member
+            selectedMembers.forEach(member => {
+                if (socket && socket.readyState === WebSocket.OPEN) {
+                    socket.send(JSON.stringify({
+                        type: 'system_message',
+                        roomId: activeRoomId,
+                        message: `@${currentUser.username} added @${member} to the group`,
+                        timestamp: new Date()
+                    }));
+                }
+            });
+
+            const allMembers = [...new Set([...groupObj.members, ...selectedMembers])];
+            const token = localStorage.getItem('chat_token');
+            try {
+                const res = await fetch(`/api/groups/${groupId}/members`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ members: allMembers })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    closeAddMembersModal();
+                    await fetchUsersAndGroups();
+                    switchRoom(activeRoomId);
+                    triggerAlert('Members added successfully!', new Date());
+                } else {
+                    alert(data.error || 'Failed to add members.');
+                }
+            } catch (err) {
+                console.error('[ADD MEMBERS ERROR]', err);
+                alert('An error occurred while adding members.');
+            }
+        }
+
+        async function handleAuthSubmit(event) {
+            event.preventDefault();
+            authErrorBox.style.display = 'none';
+            const username = document.getElementById('auth-username').value.trim();
+            const password = document.getElementById('auth-password').value;
+            if (!username || !password) return;
+
+            const url = currentMode === 'login' ? '/api/auth/login' : '/api/auth/signup';
+            const body = currentMode === 'login'
+                ? { username, password }
+                : { username, password, avatar: selectedAvatarEmoji };
+
+            try {
+                authSubmitBtn.disabled = true;
+                authSubmitBtn.textContent = 'Connecting...';
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.error || 'Authentication server connection failed.');
+                }
+                localStorage.setItem('chat_token', data.token);
+                currentUser = data.user;
+                document.getElementById('auth-username').value = '';
+                document.getElementById('auth-password').value = '';
+                loadChatScreen();
+                connectWebSocket(data.token);
+                await fetchUsersAndGroups();
+            } catch (err) {
+                authErrorBox.textContent = err.message;
+                authErrorBox.style.display = 'block';
+                authSubmitBtn.disabled = false;
+                authSubmitBtn.textContent = currentMode === 'login' ? 'Sign In' : 'Create Account';
+            }
+        }
+
+        function loadChatScreen() {
+            authView.style.display = 'none';
+            chatView.style.display = 'flex';
+            myProfileName.textContent = `@${currentUser.username}`;
+            myAvatarImg.src = `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">${currentUser.avatar || '🧸'}</text></svg>`;
+        }
+
+        function connectWebSocket(token) {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUri = `${protocol}//${window.location.host}?token=${token}`;
+            wsStatusDot.className = 'pulse-dot reconnecting';
+            socket = new WebSocket(wsUri);
+            socket.onopen = () => {
+                wsStatusDot.className = 'pulse-dot connected';
+                messageInput.disabled = false;
+                sendBtn.disabled = false;
+                chatBox.innerHTML = '';
+                appendSystemMsg("Secure WebSocket connection encrypted and established.");
+            };
+            socket.onmessage = (event) => {
+                const payload = JSON.parse(event.data);
+                if (payload.type === 'system') {
+                    appendSystemMsg(payload.message);
+                } else if (payload.type === 'system_message') {
+                    if (payload.roomId === activeRoomId) {
+                        appendSystemMsg(payload.message);
+                    }
+                } else if (payload.type === 'chat') {
+                    if (payload.roomId === activeRoomId) {
+                        appendChatMsg(payload);
+                    } else {
+                        const targetRoom = payload.roomId || 'lounge';
+                        unreadCounts[targetRoom] = (unreadCounts[targetRoom] || 0) + 1;
+                        renderRoomsAndGroups();
+                        renderDirectMessages();
+                    }
+                } else if (payload.type === 'avatar_update') {
+                    // Update avatar for a specific user in allUsers
+                    const userIndex = allUsers.findIndex(u => u.username === payload.username);
+                    if (userIndex !== -1) {
+                        allUsers[userIndex].avatar = payload.avatar;
+                        // If this is the current user, update their avatar too
+                        if (payload.username === currentUser?.username) {
+                            currentUser.avatar = payload.avatar;
+                            myAvatarImg.src = `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">${payload.avatar}</text></svg>`;
+                        }
+                        renderDirectMessages();
+                        renderConnectedUsers();
+                        renderRoomsAndGroups();
+                    }
+                } else if (payload.type === 'history') {
+                    if (payload.roomId === activeRoomId) {
+                        chatBox.innerHTML = '';
+                        payload.messages.forEach(msg => {
+                            if (msg.type === 'system_message' || (msg.username === 'System' && msg.message && msg.message.startsWith('@'))) {
+                                appendSystemMsg(msg.message);
+                            } else {
+                                appendChatMsg(msg);
+                            }
+                        });
+                    }
+                } else if (payload.type === 'online_list') {
+                    onlineUsernames = new Set(payload.users.map(u => u.username));
+                    updateOnlineCount();
+                    renderDirectMessages();
+                    renderConnectedUsers();
+                    renderRoomsAndGroups();
+                } else if (payload.type === 'notification') {
+                    triggerAlert(payload.message, payload.timestamp);
+                } else if (payload.type === 'group_created') {
+                    fetchUsersAndGroups();
+                    triggerAlert(`You were added to the group: ${payload.group.name}`, new Date());
+                } else if (payload.type === 'group_updated') {
+                    const isCurrentUserMember = payload.group.members.includes(currentUser?.username);
+                    const groupRoomId = `group_${payload.group._id}`;
+                    const groupIndex = allGroups.findIndex(g => g._id === payload.group._id);
+
+                    if (!isCurrentUserMember) {
+                        const wasActiveRoom = activeRoomId === groupRoomId;
+                        removeGroupFromUi(payload.group._id);
+                        if (wasActiveRoom) appendSystemMsg('You were removed from that group.');
+                        return;
+                    }
+
+                    if (groupIndex !== -1) {
+                        allGroups[groupIndex] = payload.group;
+                    } else {
+                        allGroups.push(payload.group);
+                    }
+                    if (payload.group.theme) groupThemes[payload.group._id] = payload.group.theme;
+                    if (payload.group.avatar) groupPhotos[payload.group._id] = payload.group.avatar;
+                    renderRoomsAndGroups();
+                    renderDirectMessages();
+                    if (activeRoomId === groupRoomId) {
+                        // Update chat header
+                        const groupObj = payload.group;
+                        const avatarHtml = renderGroupAvatar(groupObj.avatar, 24);
+                        activeChatTitle.innerHTML = `${avatarHtml}${groupObj.name}`;
+                        activeChatSubtitle.textContent = `${groupObj.members.length} members (Group Chat)`;
+                        // Apply theme if changed
+                        if (groupObj.theme) {
+                            applyTheme(groupObj.theme);
+                        }
+                    }
+                } else if (payload.type === 'group_deleted') {
+                    removeGroupFromUi(payload.groupId);
+                    triggerAlert(`${payload.groupName} was deleted by @${payload.deletedBy}`, new Date());
+                } else if (payload.type === 'user_registered') {
+                    if (!allUsers.some(u => u.username === payload.user.username)) {
+                        allUsers.push(payload.user);
+                        renderDirectMessages();
+                        renderConnectedUsers();
+                        renderRoomsAndGroups();
+                    }
+                }
+            };
+            socket.onclose = (event) => {
+                messageInput.disabled = true;
+                sendBtn.disabled = true;
+                wsStatusDot.className = 'pulse-dot';
+                if (event.code === 4001) {
+                    appendSystemMsg("Authentication expired. Please log in again.");
+                    handleLogout();
+                    return;
+                }
+                appendSystemMsg("Connection lost. Reconnecting in 3s...");
+                setTimeout(() => {
+                    const activeToken = localStorage.getItem('chat_token');
+                    if (activeToken) connectWebSocket(activeToken);
+                }, 3000);
+            };
+        }
+
+        function renderRoomsAndGroups() {
+            roomsListBox.innerHTML = '';
+            const loungeSelected = activeRoomId === 'lounge' ? 'selected' : '';
+            const unreadLounge = unreadCounts['lounge'] ? `<span class="unread-badge">${unreadCounts['lounge']}</span>` : '';
+            const loungeEl = document.createElement('div');
+            loungeEl.className = `online-user-item ${loungeSelected}`;
+            loungeEl.onclick = () => switchRoom('lounge');
+            loungeEl.innerHTML = `
+                <div class="avatar-wrapper">
+                    <span class="room-icon-badge">💬</span>
+                </div>
+                <div class="online-user-name">Lounge Chat</div>
+                ${unreadLounge}
+            `;
+            roomsListBox.appendChild(loungeEl);
+
+            allGroups.forEach(group => {
+                const groupRoomId = `group_${group._id}`;
+                const isSelected = activeRoomId === groupRoomId ? 'selected' : '';
+                const unread = unreadCounts[groupRoomId] ? `<span class="unread-badge">${unreadCounts[groupRoomId]}</span>` : '';
+                const el = document.createElement('div');
+                el.className = `online-user-item ${isSelected}`;
+                el.onclick = () => switchRoom(groupRoomId);
+                const avatarHtml = renderGroupAvatar(group.avatar, 32);
+                el.innerHTML = `
+                    <div class="avatar-wrapper">
+                        ${avatarHtml}
+                    </div>
+                    <div class="online-user-name">${group.name}</div>
+                    ${unread}
+                `;
+                roomsListBox.appendChild(el);
+            });
+        }
+
+        function renderDirectMessages() {
+            dmsListBox.innerHTML = '';
+            if (allUsers.length === 0) {
+                dmsListBox.innerHTML = '<div class="online-user-name" style="padding: 10px; color: var(--text-muted); font-size: 12px;">No registered members</div>';
+                return;
+            }
+            // Show all users EXCEPT the current user
+            const otherUsers = allUsers.filter(u => u.username !== currentUser?.username);
+            if (otherUsers.length === 0) {
+                dmsListBox.innerHTML = '<div class="online-user-name" style="padding: 10px; color: var(--text-muted); font-size: 12px;">No other members</div>';
+                return;
+            }
+            otherUsers.forEach(user => {
+                const isOnline = onlineUsernames.has(user.username);
+                const dmRoomId = `dm_${[currentUser?.username, user.username].sort().join('_')}`;
+                const isSelected = activeRoomId === dmRoomId ? 'selected' : '';
+                const unread = unreadCounts[dmRoomId] ? `<span class="unread-badge">${unreadCounts[dmRoomId]}</span>` : '';
+                const el = document.createElement('div');
+                el.className = `online-user-item ${isSelected}`;
+                el.onclick = () => switchRoom(dmRoomId);
+                el.innerHTML = `
+                    <div class="avatar-wrapper">
+                        <span style="font-size:32px;">${user.avatar || '👤'}</span>
+                        <span class="online-indicator ${isOnline ? 'online' : 'offline'}"></span>
+                    </div>
+                    <div class="online-user-name">${user.username}</div>
+                    ${unread}
+                `;
+                dmsListBox.appendChild(el);
+            });
+        }
+
+        function switchRoom(roomId) {
+            if (activeRoomId === roomId) return;
+            unreadCounts[roomId] = 0;
+            activeRoomId = roomId;
+            document.getElementById('chat-header-actions').style.display = 'none';
+            document.getElementById('group-actions-dropdown').style.display = 'none';
+
+            if (roomId === 'lounge') {
+                activeChatTitle.textContent = "Lounge Chat";
+                activeChatSubtitle.textContent = "Secure, real-time message stream";
+                applyTheme('default');
+            } else if (roomId.startsWith('dm_')) {
+                let otherUsername = roomId.substring(3);
+                if (otherUsername.startsWith(`${currentUser.username}_`)) {
+                    otherUsername = otherUsername.substring(currentUser.username.length + 1);
+                } else if (otherUsername.endsWith(`_${currentUser.username}`)) {
+                    otherUsername = otherUsername.substring(0, otherUsername.length - currentUser.username.length - 1);
+                }
+                activeChatTitle.textContent = `@${otherUsername}`;
+                activeChatSubtitle.textContent = "Direct Message (Private & Secure)";
+                applyTheme('default');
+            } else if (roomId.startsWith('group_')) {
+                const groupId = roomId.replace('group_', '');
+                const groupObj = allGroups.find(g => g._id === groupId);
+                if (groupObj) {
+                    const avatarHtml = renderGroupAvatar(groupObj.avatar, 24);
+                    activeChatTitle.innerHTML = `${avatarHtml}${groupObj.name}`;
+                    activeChatSubtitle.textContent = `${groupObj.members.length} members (Group Chat)`;
+                    const headerActions = document.getElementById('chat-header-actions');
+                    if (headerActions) {
+                        const isCreator = groupObj.creator === currentUser.username;
+                        headerActions.style.display = 'flex';
+                        document.getElementById('manage-group-btn').style.display = isCreator ? 'inline-block' : 'none';
+                        document.getElementById('delete-group-action').style.display = isCreator ? 'block' : 'none';
+                        document.getElementById('leave-group-action').style.display = isCreator ? 'none' : 'block';
+                    }
+                    const theme = groupThemes[groupId] || 'pink';
+                    applyTheme(theme);
+                } else {
+                    activeChatTitle.textContent = "Group Chat";
+                    activeChatSubtitle.textContent = "Secure real-time group stream";
+                    applyTheme('default');
+                }
+            }
+
+            renderRoomsAndGroups();
+            renderDirectMessages();
+            chatBox.innerHTML = '';
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({
+                    type: 'get_history',
+                    roomId: roomId
+                }));
+            }
+        }
+
+        function toggleAttachMenu() {
+            attachMenu.style.display = attachMenu.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function handleSendPhoto() {
+            attachMenu.style.display = 'none';
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.accept = 'image/*';
+            fileInput.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    const base64 = ev.target.result;
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        socket.send(JSON.stringify({
+                            roomId: activeRoomId,
+                            message: `📷 [Photo] ${base64}`
+                        }));
+                    }
+                };
+                reader.readAsDataURL(file);
+            };
+            fileInput.click();
+        }
+
+        function handleSendFile() {
+            attachMenu.style.display = 'none';
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async (ev) => {
+                    const base64 = ev.target.result;
+                    if (socket && socket.readyState === WebSocket.OPEN) {
+                        socket.send(JSON.stringify({
+                            roomId: activeRoomId,
+                            message: `📎 [File: ${file.name}] ${base64}`
+                        }));
+                    }
+                };
+                reader.readAsDataURL(file);
+            };
+            fileInput.click();
+        }
+
+        async function openCreateGroupModal() {
+            await fetchUsersAndGroups();
+            groupModal.classList.add('visible');
+            groupMembersSelectBox.innerHTML = '';
+            const otherUsers = allUsers.filter(u => u.username !== currentUser.username);
+            if (otherUsers.length === 0) {
+                groupMembersSelectBox.innerHTML = '<div style="color: var(--text-muted); padding: 10px; font-size: 13px;">No other members to add</div>';
+                return;
+            }
+            otherUsers.forEach(user => {
+                const item = document.createElement('div');
+                item.className = 'member-select-item';
+                item.innerHTML = `
+                    <label class="member-select-label">
+                        <input type="checkbox" name="members" value="${user.username}">
+                        <span style="font-size:28px;">${user.avatar || '👤'}</span>
+                        <span class="member-select-name">${user.username}</span>
+                    </label>
+                `;
+                groupMembersSelectBox.appendChild(item);
+            });
+        }
+
+        function closeCreateGroupModal() {
+            groupModal.classList.remove('visible');
+            groupNameInput.value = '';
+        }
+
+        function openManageGroupModal() {
+            if (!activeRoomId.startsWith('group_')) return;
+            const groupId = activeRoomId.replace('group_', '');
+            const groupObj = allGroups.find(g => g._id === groupId);
+            if (!groupObj) return;
+            manageMembersSelectBox.innerHTML = '';
+            const memberUsers = groupObj.members.map(username => (
+                allUsers.find(u => u.username === username) || { username, avatar: '👤' }
+            ));
+            memberUsers.forEach(user => {
+                const isCreator = user.username === groupObj.creator;
+                const item = document.createElement('div');
+                item.className = 'member-select-item';
+                item.innerHTML = `
+                    <div class="member-select-label">
+                        <span style="font-size:28px;">${user.avatar || '👤'}</span>
+                        <span class="member-select-name">${user.username}</span>
+                        <span style="margin-left:auto; font-size:12px; color:${isCreator ? '#16a34a' : '#6b7280'};">${isCreator ? 'Creator' : 'Member'}</span>
+                        ${isCreator ? '' : '<button type="button" class="remove-member-btn">Remove</button>'}
+                    </div>
+                `;
+                const removeBtn = item.querySelector('.remove-member-btn');
+                if (removeBtn) removeBtn.addEventListener('click', () => removeGroupMember(user.username));
+                manageMembersSelectBox.appendChild(item);
+            });
+            manageGroupModal.classList.add('visible');
+        }
+
+        function closeManageGroupModal() {
+            manageGroupModal.classList.remove('visible');
+        }
+
+        async function removeGroupMember(username) {
+            if (!activeRoomId.startsWith('group_')) return;
+            const groupId = activeRoomId.replace('group_', '');
+            const groupObj = allGroups.find(g => g._id === groupId);
+            if (!groupObj || groupObj.creator !== currentUser.username) {
+                alert('Only the group creator can remove members.');
+                return;
+            }
+            if (username === groupObj.creator) {
+                alert('The group creator cannot be removed.');
+                return;
+            }
+            if (!confirm(`Remove @${username} from "${groupObj.name}"?`)) return;
+
+            const nextMembers = groupObj.members.filter(member => member !== username);
+            const token = localStorage.getItem('chat_token');
+            try {
+                const res = await fetch(`/api/groups/${groupId}/members`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ members: nextMembers })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    const groupIndex = allGroups.findIndex(g => g._id === groupId);
+                    if (groupIndex !== -1) allGroups[groupIndex] = data.group;
+                    openManageGroupModal();
+                    renderRoomsAndGroups();
+                    if (activeRoomId === `group_${groupId}`) {
+                        activeChatSubtitle.textContent = `${data.group.members.length} members (Group Chat)`;
+                    }
+                } else {
+                    alert(data.error || 'Failed to remove member.');
+                }
+            } catch (err) {
+                console.error('[REMOVE MEMBER FAIL]', err);
+                alert('An error occurred while removing the member.');
+            }
+        }
+
+        async function handleUpdateGroupMembers(event) {
+            event.preventDefault();
+            if (!activeRoomId.startsWith('group_')) return;
+            const groupId = activeRoomId.replace('group_', '');
+            const checked = manageMembersSelectBox.querySelectorAll('input[name="manage_members"]:checked');
+            const selectedMembers = Array.from(checked).map(c => c.value);
+            const token = localStorage.getItem('chat_token');
+            try {
+                const res = await fetch(`/api/groups/${groupId}/members`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ members: selectedMembers })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    closeManageGroupModal();
+                    await fetchUsersAndGroups();
+                    switchRoom(activeRoomId);
+                } else {
+                    alert(data.error || 'Failed to update members.');
+                }
+            } catch (err) {
+                console.error('[UPDATE MEMBERS FAIL]', err);
+                alert('An error occurred during update.');
+            }
+        }
+
+        async function leaveGroup() {
+            if (!activeRoomId.startsWith('group_')) return;
+            if (!confirm('Are you sure you want to leave this group chat?')) return;
+            const groupId = activeRoomId.replace('group_', '');
+            const token = localStorage.getItem('chat_token');
+            try {
+                const res = await fetch(`/api/groups/${groupId}/leave`, {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    await fetchUsersAndGroups();
+                    switchRoom('lounge');
+                } else {
+                    alert(data.error || 'Failed to leave group.');
+                }
+            } catch (err) {
+                console.error('[LEAVE GROUP FAIL]', err);
+                alert('An error occurred while leaving.');
+            }
+        }
+
+        async function deleteGroup() {
+            if (!activeRoomId.startsWith('group_')) return;
+            const groupId = activeRoomId.replace('group_', '');
+            const groupObj = allGroups.find(g => g._id === groupId);
+            if (!groupObj || groupObj.creator !== currentUser.username) {
+                alert('Only the group creator can delete this group.');
+                return;
+            }
+            if (!confirm(`Delete "${groupObj.name}" for all members? This cannot be undone.`)) return;
+
+            const token = localStorage.getItem('chat_token');
+            try {
+                const res = await fetch(`/api/groups/${groupId}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    alert(data.error || 'Failed to delete group.');
+                    return;
+                }
+                document.getElementById('group-actions-dropdown').style.display = 'none';
+                removeGroupFromUi(groupId);
+            } catch (err) {
+                console.error('[DELETE GROUP FAIL]', err);
+                alert('An error occurred while deleting the group.');
+            }
+        }
+
+        async function handleCreateGroup(event) {
+            event.preventDefault();
+            const name = groupNameInput.value.trim();
+            if (!name) return;
+            const checked = groupMembersSelectBox.querySelectorAll('input[name="members"]:checked');
+            const selectedMembers = Array.from(checked).map(c => c.value);
+            if (selectedMembers.length === 0) {
+                alert('Please select at least one member to create a group chat.');
+                return;
+            }
+            const token = localStorage.getItem('chat_token');
+            try {
+                const res = await fetch('/api/groups', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ name, members: selectedMembers })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    closeCreateGroupModal();
+                    await fetchUsersAndGroups();
+                    switchRoom(`group_${data.group._id}`);
+                } else {
+                    alert(data.error || 'Failed to create group.');
+                }
+            } catch (err) {
+                console.error('[GROUP CREATION FAIL]', err);
+                alert('An error occurred during group creation.');
+            }
+        }
+
+        function appendSystemMsg(msg) {
+            const el = document.createElement('div');
+            el.className = 'msg-system';
+            el.textContent = msg;
+            chatBox.appendChild(el);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function appendChatMsg(payload) {
+            const el = document.createElement('div');
+            const isMe = payload.username === currentUser.username;
+            const isSystem = payload.username === 'System';
+            el.className = `msg-wrapper ${isMe ? 'me' : 'other'}`;
+            const rawTime = new Date(payload.timestamp);
+            const formattedTime = isNaN(rawTime) ? 'Recent' : rawTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            let displayContent = payload.message;
+            let isImage = false;
+            let isFile = false;
+            let fileData = null;
+
+            if (payload.message && payload.message.startsWith('📷 [Photo] ')) {
+                isImage = true;
+                fileData = payload.message.substring('📷 [Photo] '.length);
+                displayContent = '📷 Photo';
+            } else if (payload.message && payload.message.startsWith('📎 [File: ')) {
+                isFile = true;
+                const match = payload.message.match(/📎 \[File: (.*?)\] (.*)/);
+                if (match) {
+                    const fileName = match[1];
+                    fileData = match[2];
+                    displayContent = `📎 ${fileName}`;
+                }
+            }
+
+            const avatarDisplay = isSystem ? '🤖' : (payload.avatar || '🧸');
+            el.innerHTML = `
+                <span style="font-size:32px; width:42px; height:42px; display:flex; align-items:center; justify-content:center; border-radius:50%; border:2px solid #22c55e; flex-shrink:0;">${avatarDisplay}</span>
+                <div class="msg-body-wrapper">
+                    <div class="msg-meta">
+                        <span class="msg-sender" style="${isSystem ? 'color:#6b7280;' : ''}">${payload.username}</span>
+                        <span class="msg-time">${formattedTime}</span>
+                    </div>
+                    <div class="msg-bubble" style="${isSystem ? 'background:#f3f4f6; border:1px solid #e5e7eb; color:#374151;' : ''}">
+                        <span class="msg-text-content"></span>
+                    </div>
+                </div>
+            `;
+
+            const textContent = el.querySelector('.msg-text-content');
+            if (isImage && fileData) {
+                const img = document.createElement('img');
+                img.src = fileData;
+                img.style.cssText = 'max-width:200px; max-height:200px; border-radius:8px; display:block;';
+                textContent.textContent = '';
+                textContent.appendChild(img);
+            } else if (isFile && fileData) {
+                const link = document.createElement('a');
+                link.href = fileData;
+                link.download = displayContent.replace('📎 ', '');
+                link.textContent = `📎 ${displayContent.replace('📎 ', '')}`;
+                link.style.cssText = 'color: #22c55e; text-decoration: underline;';
+                textContent.textContent = '';
+                textContent.appendChild(link);
+            } else {
+                textContent.textContent = displayContent;
+            }
+
+            chatBox.appendChild(el);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function handleSendMessage(event) {
+            event.preventDefault();
+            const text = messageInput.value.trim();
+            if (!text || !socket || socket.readyState !== WebSocket.OPEN) return;
+            socket.send(JSON.stringify({
+                roomId: activeRoomId,
+                message: text
+            }));
+            messageInput.value = '';
+        }
+
+        async function handleLogout() {
+            try {
+                await fetch('/api/auth/logout', { method: 'POST' });
+            } catch (e) {
+                console.error("Logout request failed", e);
+            }
+            if (socket) {
+                socket.close();
+            }
+            localStorage.removeItem('chat_token');
+            currentUser = null;
+            activeRoomId = 'lounge';
+            unreadCounts = {};
+            document.getElementById('auth-username').value = '';
+            document.getElementById('auth-password').value = '';
+            authSubmitBtn.disabled = false;
+            authSubmitBtn.textContent = 'Sign In';
+            switchTab('login');
+            authView.style.display = 'flex';
+            chatView.style.display = 'none';
+        }
+
+        function triggerAlert(message, time) {
+            const rawTime = new Date(time);
+            const formattedTime = isNaN(rawTime) ? 'Now' : rawTime.toLocaleTimeString();
+            bannerText.innerHTML = `<strong>Lounge Broadcast [${formattedTime}]:</strong> <span id="banner-text-val"></span>`;
+            bannerText.querySelector('#banner-text-val').textContent = message;
+            banner.className = 'visible';
+            setTimeout(closeNotification, 8000);
+        }
+
+        function closeNotification() {
+            banner.className = '';
+        }
+
+        // Close dropdowns on click outside
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('group-actions-dropdown');
+            const toggle = document.getElementById('group-actions-toggle');
+            if (dropdown && toggle && !toggle.contains(e.target) && !dropdown.contains(e.target)) {
+                dropdown.style.display = 'none';
+            }
+            if (attachMenu && !e.target.closest('.chat-composer')) {
+                attachMenu.style.display = 'none';
+            }
+        });
+
+        // Start the app - fresh start
+        initApp();
+    </script>
+</body>
+</html>
