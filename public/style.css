@@ -1,5 +1,8 @@
 /* public/style.css - INFINITY CHAT MINIMALIST GREEN THEME */
 :root {
+    --font-heading: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-body: 'Plus Jakarta Sans', 'Outfit', system-ui, sans-serif;
+    --transition-smooth: all 0.25s ease;
     --bg-gradient: linear-gradient(135deg, #f5faf5 0%, #e8f5e9 100%);
     --glass-bg: #ffffff;
     --glass-border: #d4e8d4;
@@ -1092,56 +1095,12 @@ body::after {
 
 /* Responsive Design */
 @media (max-width: 768px) {
-    .sidebar {
-        width: 80px;
-    }
-    .sidebar-header {
-        padding: 16px 8px;
-        justify-content: center;
-    }
-    .brand-name,
-    .status-dot-wrapper span:not(.pulse-dot),
-    .user-profile-info,
-    .logout-btn span,
-    .section-title,
-    .online-user-name {
-        display: none;
-    }
-    .sidebar-content {
-        padding: 12px 6px;
-        gap: 16px;
-    }
-    .user-profile-widget {
-        padding: 8px;
-        justify-content: center;
-    }
-    .online-user-item {
-        padding: 8px;
-        justify-content: center;
-    }
-    .msg-wrapper {
-        max-width: 85%;
-    }
-}
-
-@media (max-width: 480px) {
     body {
-        padding: 8px;
-    }
-    .chat-header-title {
-        font-size: 14px;
-    }
-    .msg-wrapper {
-        max-width: 90%;
-    }
-}
-
-@media (max-width: 768px) {
-    body {
-        align-items: stretch;
-        justify-content: stretch;
-        padding: 0;
-        overflow: hidden;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        overflow-x: hidden;
+        overflow-y: auto;
     }
 
     body::before,
@@ -1149,8 +1108,19 @@ body::after {
         display: none;
     }
 
+    #auth-view {
+        width: min(100%, 460px);
+        max-height: calc(100dvh - 32px);
+        padding: clamp(26px, 7vw, 40px);
+        gap: clamp(20px, 5vw, 28px);
+        overflow-y: auto;
+        border-radius: 28px;
+    }
+
     #chat-view {
-        width: 100vw;
+        position: fixed;
+        inset: 0;
+        width: 100%;
         max-width: none;
         height: 100vh;
         height: 100dvh;
@@ -1179,6 +1149,14 @@ body::after {
     .brand,
     .section-header-row {
         justify-content: center;
+    }
+
+    .brand-name,
+    .status-dot-wrapper span:not(.pulse-dot),
+    .user-profile-info,
+    .section-title,
+    .online-user-name {
+        display: none;
     }
 
     .brand-icon {
@@ -1307,9 +1285,11 @@ body::after {
         gap: 8px;
     }
 
-    .msg-avatar {
-        width: 34px;
-        height: 34px;
+    .msg-avatar,
+    .msg-wrapper > span:first-child {
+        width: 34px !important;
+        height: 34px !important;
+        font-size: 27px !important;
     }
 
     .msg-meta {
@@ -1396,11 +1376,28 @@ body::after {
 
 @media (max-width: 480px) {
     body {
-        padding: 0;
+        padding: 12px;
     }
 
     #auth-view {
-        width: min(100% - 24px, 420px);
+        width: 100%;
+        max-height: calc(100dvh - 24px);
+        padding: 28px 24px;
+        border-radius: 24px;
+    }
+
+    .auth-header h1 {
+        font-size: 30px;
+    }
+
+    .auth-tabs {
+        border-radius: 14px;
+    }
+
+    .auth-tab,
+    .auth-btn,
+    .input-wrapper input {
+        min-height: 46px;
     }
 
     .sidebar {
@@ -1435,8 +1432,9 @@ body::after {
         max-width: 92%;
     }
 
-    .msg-avatar {
-        display: none;
+    .msg-avatar,
+    .msg-wrapper > span:first-child {
+        display: none !important;
     }
 
     .msg-bubble {
